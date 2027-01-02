@@ -1070,17 +1070,20 @@ const NOT_TABLE_ROW_PATTERN = /^(?: {4}| {0,3}(?:<|\[\^|\t|(?:#{1,6}|[-*+]|\d{1,
  * The first prose sentence of a reply, as one line of plain text: headings, dividers, tables, and
  * fenced code blocks are skipped; indented text is a fallback. List marks, code, emphasis, and links
  * read as words. Code keeps its text, and an underscore inside a word, as in snake_case, is not
- * emphasis.
+ * emphasis. An error is no Markdown document: pass `isReply` false to keep a line above dashes.
  */
-export function workflowOneLine(text: string): string {
+export function workflowOneLine(text: string, isReply = true): string {
   let fence: string | null = null;
   let fenceQuoteDepth = 0;
+  let underline = -1;
+  let heading: string | undefined;
   let tableQuoteDepth: number | null = null;
   let indented: string | undefined;
   const line =
     text
       .split(/\r\n?|\n/)
       .find((candidate, index, lines) => {
+        if (index === underline) return false;
         const quote = /^(?: {0,3}>[ \t]?)+/.exec(candidate)?.[0] ?? "";
         const quoteDepth = quote.replace(/[^>]/g, "").length;
         const content = candidate.slice(quote.length);
@@ -1122,6 +1125,15 @@ export function workflowOneLine(text: string): string {
         )
           return false;
         if (!/^(?: {4}| {0,3}\t)/.test(content)) {
+          if (
+            isReply &&
+            /^ {0,3}(?:=+|-+)[ \t]*$/.test(delimiter) &&
+            !/^ {0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/.test(content)
+          ) {
+            underline = index + 1;
+            heading ??= candidate;
+            return false;
+          }
           const opensAlert =
             quoteDepth > 0 &&
             GITHUB_ALERT_MARKER.test(content.replace(/^ +|(?<=\])[ \t]+$/g, "")) &&
@@ -1134,11 +1146,13 @@ export function workflowOneLine(text: string): string {
       })
       ?.trim() ??
     indented?.trim() ??
+    // A sentence above a divider reads as a heading, and may be all there is.
+    heading?.trim() ??
     "";
   const code: string[] = [];
   const stripped = line
     .replace(/^(?:>\s*)+/, "")
-    .replace(/^([-*]|\d+\.)\s+/, "")
+    .replace(/^([-*+]|\d+[.)])\s+/, "")
     .replace(/(`+)(.+?)\1(?!`)/g, (_, _ticks, inner: string) => `\0${code.push(inner) - 1}\0`);
   const plain = stripMarkdownLinks(stripped)
     .replace(/(?<![\p{L}\p{M}\p{N}_/])(__|_)(\S(?:.*?\S)?)\1(?![\p{L}\p{M}\p{N}_/])/gu, "$2")

@@ -1,3 +1,5 @@
+import type { ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTaskWebhookDeliveryId } from "@t3tools/contracts/scheduledTask";
 import type { GuideDiffFocus } from "@t3tools/client-runtime/review-guide-tour";
 import type { ScheduledTaskTemplate } from "@t3tools/client-runtime/scheduled-task-templates";
 import type { IssueCandidatesTarget } from "@t3tools/client-runtime/state/issues";
@@ -11,6 +13,7 @@ import type {
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
+import type { IssueListEntry } from "@t3tools/contracts/issue";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
@@ -287,6 +290,7 @@ export type DetailRoutes = AddProjectRoutes & {
     readonly title: string;
     /** The issue on its host, for Open and Share when the detail fails to load. */
     readonly url?: string;
+    readonly initialSummary?: IssueListEntry;
   };
   IssueEdit: Omit<DetailRoutes["Issue"], "title"> & { readonly field: "title" | "body" };
   IssueLabels: Omit<DetailRoutes["Issue"], "title">;
@@ -444,6 +448,8 @@ export type SettingsRoutes = {
   /** The MCP server form, on the draft `startMcpServerEditor` made. */
   McpServer: undefined;
   McpServerVariable: { readonly variableId: number };
+  /** Edits an added theme, or creates one. */
+  ThemeEditor: { readonly themeId: string | null };
   HomeWidgets: undefined;
   ScheduledTask: {
     readonly environmentId: EnvironmentId;
@@ -451,8 +457,20 @@ export type SettingsRoutes = {
     /** A new task prefilled from this example. */
     readonly templateId?: ScheduledTaskTemplate["id"];
   };
+  /** Recent requests to a webhook task's URL. */
+  ScheduledTaskDeliveries: {
+    readonly environmentId: EnvironmentId;
+    readonly taskId: ScheduledTaskId;
+  };
+  ScheduledTaskDelivery: {
+    readonly environmentId: EnvironmentId;
+    readonly taskId: ScheduledTaskId;
+    readonly deliveryId: ScheduledTaskWebhookDeliveryId;
+  };
   ScheduledTaskBranch: undefined;
   ScheduledTaskThread: undefined;
+  /** The signature check of the webhook task being edited. */
+  ScheduledTaskSignature: undefined;
   Projects: undefined;
   Project: { readonly groupKey: string };
   About: undefined;
